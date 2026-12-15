@@ -44,7 +44,7 @@ jobs:
       - name: The checker inspects its own archive
         shell: bash
         run: cargo run --locked -- check "$ARCHIVE" --bin "$MEMBER"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
           path: ${{ env.ARCHIVE }}
