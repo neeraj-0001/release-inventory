@@ -1,0 +1,32 @@
+name: Bug report
+description: A wrong result, crash, or confusing message
+labels: [bug]
+body:
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The exact command you ran and everything it printed, including the exit code.
+      render: console
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: archive
+    attributes:
+      label: Archive details
+      description: How the archive was made (tool and version), its format, and the target platform of the executable. Attach it or a script that recreates it if you can. Report security issues privately instead; see SECURITY.md.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: release-inventory version
+      description: Output of `release-inventory --version`, or the Action ref.
+    validations:
+      required: true

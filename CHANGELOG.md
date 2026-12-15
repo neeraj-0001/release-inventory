@@ -15,9 +15,13 @@ uses [Semantic Versioning](https://semver.org/).
   cargo-auditable, run in CI on Linux, Windows and macOS.
 - CI for formatting, Clippy, the minimum Rust version (1.89) and the Action.
 - A release workflow that builds with cargo-auditable and checks its own archives.
+- Weekly dependency audit, Dependabot, a security policy, contributing guide
+  and bug report template.
 
 ### Changed
 
+- Updated `serde_json` to 1.0.157 for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
+  RUSTSEC-2026-0659. The inventory JSON comes from untrusted binaries.
 - Archives are read in Rust. Python is no longer required.
 - The Action builds outside the caller's workspace.
 - `--bin` paths with backslashes are rejected with a hint to use forward slashes.
