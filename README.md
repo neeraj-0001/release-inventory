@@ -22,10 +22,12 @@ dependencies.
 ## Install
 
 ```sh
-cargo install --locked --path .
+cargo install --locked release-inventory
 ```
 
-Prebuilt archives are attached to each GitHub release.
+Prebuilt archives for Linux, macOS and Windows, each checked by the tool
+itself, are attached to each
+[GitHub release](https://github.com/neeraj-0001/release-inventory/releases).
 
 ## Usage
 

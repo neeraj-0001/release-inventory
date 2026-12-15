@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
 ### Added
 
 - `.tar`, `.tar.xz`, `.txz` and `.tgz` archives, with case-insensitive extensions.
@@ -26,7 +28,7 @@ uses [Semantic Versioning](https://semver.org/).
 - The Action builds outside the caller's workspace.
 - `--bin` paths with backslashes are rejected with a hint to use forward slashes.
 
-## [0.1.0]
+### Prototype (unreleased)
 
-- Prototype: check one executable in a ZIP or gzipped tar through an embedded
-  Python reader, with a composite GitHub Action.
+- Checked one executable in a ZIP or gzipped tar through an embedded Python
+  reader, with a composite GitHub Action.
