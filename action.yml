@@ -1,0 +1,22 @@
+name: Release Inventory
+description: Check that an executable inside a release archive carries a readable cargo-auditable inventory
+branding:
+  icon: package
+  color: orange
+inputs:
+  archive:
+    description: Path to the release archive (.zip, .tar, .tar.gz, .tgz, .tar.xz or .txz) in the calling workspace
+    required: true
+  bin:
+    description: Exact, case-sensitive path of the executable inside the archive, with forward slashes
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ARCHIVE: ${{ inputs.archive }}
+        BIN: ${{ inputs.bin }}
+        # Build outside the caller's workspace so later packaging steps never pick it up.
+        CARGO_TARGET_DIR: ${{ runner.temp }}/release-inventory-target
+      run: cargo run --quiet --locked --manifest-path "$GITHUB_ACTION_PATH/Cargo.toml" -- check "$ARCHIVE" --bin "$BIN"

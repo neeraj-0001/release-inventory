@@ -1,0 +1,35 @@
+[package]
+name = "release-inventory"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.89"
+description = "Check that executables in release archives carry a readable cargo-auditable dependency inventory"
+repository = "https://github.com/neeraj-0001/release-inventory"
+readme = "README.md"
+keywords = ["cargo-auditable", "sbom", "supply-chain", "release", "ci"]
+categories = ["command-line-utilities", "development-tools::build-utils"]
+exclude = ["/.github", "/tests/fixtures/hello/target"]
+
+[dependencies]
+auditable-info = "0.10"
+clap = { version = "4.5", features = ["derive"] }
+flate2 = "1.1.11"
+lzma-rust2 = { version = "0.26.1", default-features = false, features = ["std", "xz"] }
+tar = { version = "0.4.47", default-features = false }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+
+[dev-dependencies]
+lzma-rust2 = { version = "0.26.1", default-features = false, features = ["std", "xz", "encoder"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = "debuginfo"
+
+# The GitHub Action runs a debug build; keep decompression fast there too.
+[profile.dev.package.lzma-rust2]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3

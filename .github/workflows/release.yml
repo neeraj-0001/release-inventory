@@ -1,0 +1,67 @@
+# Builds release archives with cargo-auditable, checks each one with the
+# executable it contains, and attaches them to a draft GitHub release.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, ext: tar.xz }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, ext: tar.xz }
+          - { os: macos-latest, target: aarch64-apple-darwin, ext: tar.xz }
+          - { os: macos-latest, target: x86_64-apple-darwin, ext: tar.xz }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, ext: zip }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup target add ${{ matrix.target }}
+      - if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo install cargo-auditable --locked
+      - run: cargo auditable build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          name="release-inventory-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          exe="release-inventory"; [[ "${{ matrix.target }}" == *windows* ]] && exe="$exe.exe"
+          mkdir -p "dist/$name"
+          cp "target/${{ matrix.target }}/release/$exe" README.md LICENSE-MIT LICENSE-APACHE "dist/$name/"
+          cd dist
+          if [[ "${{ matrix.ext }}" == zip ]]; then 7z a -bd "$name.zip" "$name" > /dev/null
+          else tar -cJf "$name.tar.xz" "$name"; fi
+          echo "ARCHIVE=dist/$name.${{ matrix.ext }}" >> "$GITHUB_ENV"
+          echo "MEMBER=$name/$exe" >> "$GITHUB_ENV"
+      - name: The checker inspects its own archive
+        shell: bash
+        run: cargo run --locked -- check "$ARCHIVE" --bin "$MEMBER"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ env.ARCHIVE }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist && sha256sum * > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --generate-notes *

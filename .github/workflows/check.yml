@@ -1,0 +1,89 @@
+name: Check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.89 --profile minimal
+      - run: cargo +1.89 test --locked
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux also cross-builds a Windows PE, which it inspects inside a ZIP.
+          - os: ubuntu-latest
+            cross: x86_64-pc-windows-gnu
+          - os: windows-latest
+            cross: ""
+          # Apple Silicon runner; also checks an Intel Mach-O.
+          - os: macos-latest
+            cross: x86_64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked
+      - run: cargo install cargo-auditable --locked
+      - if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
+      - if: matrix.cross != ''
+        run: rustup target add ${{ matrix.cross }}
+      - name: Real executables, with and without cargo-auditable
+        run: cargo test --locked --test real_binaries -- --ignored
+        env:
+          RELEASE_INVENTORY_TARGETS: ${{ matrix.cross }}
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo install cargo-auditable --locked
+      - name: Package fixture builds
+        run: |
+          manifest=tests/fixtures/hello/Cargo.toml
+          cargo auditable build --release --locked --manifest-path "$manifest" --target-dir "$RUNNER_TEMP/aud"
+          cargo build --release --locked --manifest-path "$manifest" --target-dir "$RUNNER_TEMP/plain"
+          mkdir -p dist/good/hello-1.0/bin dist/bad/hello-1.0/bin
+          cp "$RUNNER_TEMP/aud/release/hello" dist/good/hello-1.0/bin/
+          cp "$RUNNER_TEMP/plain/release/hello" dist/bad/hello-1.0/bin/
+          tar -C dist/good -cJf dist/good.tar.xz hello-1.0
+          tar -C dist/bad -cJf dist/bad.tar.xz hello-1.0
+      - name: Accepts an instrumented executable
+        uses: ./
+        with:
+          archive: dist/good.tar.xz
+          bin: hello-1.0/bin/hello
+      - name: Rejects an ordinary executable
+        id: reject
+        continue-on-error: true
+        uses: ./
+        with:
+          archive: dist/bad.tar.xz
+          bin: hello-1.0/bin/hello
+      - if: steps.reject.outcome != 'failure'
+        run: echo "::error::The Action accepted an executable without an inventory" && exit 1
