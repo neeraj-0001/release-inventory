@@ -15,12 +15,12 @@ exclude = ["/.github", "/tests/fixtures/hello/target"]
 auditable-info = "0.10"
 clap = { version = "4.5", features = ["derive"] }
 flate2 = "1.1.11"
-lzma-rust2 = { version = "0.26.1", default-features = false, features = ["std", "xz"] }
+lzma-rust2 = { version = "0.27.0", default-features = false, features = ["std", "xz"] }
 tar = { version = "0.4.47", default-features = false }
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]
-lzma-rust2 = { version = "0.26.1", default-features = false, features = ["std", "xz", "encoder"] }
+lzma-rust2 = { version = "0.27.0", default-features = false, features = ["std", "xz", "encoder"] }
 
 [profile.release]
 codegen-units = 1
